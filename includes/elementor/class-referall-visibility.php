@@ -111,8 +111,9 @@ class ReferAll_Visibility {
         $ref_id = ReferAll_Tracker::get_current_referral_id();
         
         // 2. Fallback to $_GET for the very first page load
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         if ( empty( $ref_id ) && isset( $_GET['ref'] ) ) {
-            $ref_id = sanitize_text_field( $_GET['ref'] );
+            $ref_id = sanitize_text_field( wp_unslash( $_GET['ref'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
             // Validate against DB to prevent spoofing
             $associate = get_page_by_path( $ref_id, OBJECT, 'referall_associate' );
             if ( ! $associate ) {

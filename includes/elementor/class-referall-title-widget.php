@@ -40,6 +40,6 @@ class ReferAll_Title_Widget extends \Elementor\Widget_Heading {
 
 		$title_html = sprintf( '<%1$s %2$s>%3$s</%1$s>', \Elementor\Utils::validate_html_tag( $settings['header_size'] ), $this->get_render_attribute_string( 'title' ), $title );
 
-		echo $title_html;
+		echo wp_kses_post( $title_html );
 	}
 }

@@ -20,7 +20,8 @@ class ReferAll_Tracker {
             return;
         }
 
-        $ref = isset( $_GET['ref'] ) ? sanitize_text_field( $_GET['ref'] ) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $ref = isset( $_GET['ref'] ) ? sanitize_text_field( wp_unslash( $_GET['ref'] ) ) : '';
 
         // Only allow valid slug characters (letters, numbers, hyphens)
         // This prevents any injection attempts from reaching the database
@@ -35,9 +36,8 @@ class ReferAll_Tracker {
                 // Update $_COOKIE superglobal so the current request reflects the NEW referral immediately
                 $_COOKIE[ $this->cookie_name ] = $ref;
 
-                // Unique Stats Check: Count only once every 30 days per ID
                 $should_increment = true;
-                $last_counted = isset( $_COOKIE['referall_last_counted'] ) ? $_COOKIE['referall_last_counted'] : '';
+                $last_counted     = isset( $_COOKIE['referall_last_counted'] ) ? sanitize_text_field( wp_unslash( $_COOKIE['referall_last_counted'] ) ) : '';
                 
                 if ( ! empty( $last_counted ) ) {
                     $parts = explode( ':', $last_counted );
@@ -68,7 +68,7 @@ class ReferAll_Tracker {
     }
 
     public static function get_current_referral_id() {
-        return isset( $_COOKIE['referall_id'] ) ? sanitize_text_field( $_COOKIE['referall_id'] ) : '';
+        return isset( $_COOKIE['referall_id'] ) ? sanitize_text_field( wp_unslash( $_COOKIE['referall_id'] ) ) : '';
     }
 
     public static function get_associate_data( $ref_id ) {
@@ -118,9 +118,9 @@ class ReferAll_Tracker {
             return '';
         }
 
-        $ref_id = self::get_current_referral_id();
-        $associate = $ref_id ? self::get_associate_data( $ref_id ) : null;
-        $last_counted = isset( $_COOKIE['referall_last_counted'] ) ? $_COOKIE['referall_last_counted'] : 'Never';
+        $ref_id       = self::get_current_referral_id();
+        $associate    = $ref_id ? self::get_associate_data( $ref_id ) : null;
+        $last_counted = isset( $_COOKIE['referall_last_counted'] ) ? sanitize_text_field( wp_unslash( $_COOKIE['referall_last_counted'] ) ) : 'Never';
         
         ob_start();
         ?>
@@ -129,7 +129,8 @@ class ReferAll_Tracker {
             <p><strong>Current Referral ID:</strong> <code><?php echo esc_html( $ref_id ? $ref_id : 'NONE' ); ?></code></p>
             <p><strong>Associate Found:</strong> <?php echo $associate ? '✅ Yes' : '❌ No'; ?></p>
             <p><strong>Last Counted (Cookie):</strong> <code><?php echo esc_html( $last_counted ); ?></code></p>
-            <p><strong>$_COOKIE['referall_id']:</strong> <code><?php echo isset( $_COOKIE['referall_id'] ) ? esc_html( $_COOKIE['referall_id'] ) : 'NOT SET'; ?></code></p>
+            <p><strong>$_COOKIE['referall_id']:</strong> <code><?php echo isset( $_COOKIE['referall_id'] ) ? esc_html( sanitize_text_field( wp_unslash( $_COOKIE['referall_id'] ) ) ) : 'NOT SET'; ?></code></p>
+
             <p><strong>Cookie Path:</strong> <?php echo esc_html( COOKIEPATH ); ?></p>
             <p><strong>Cookie Domain:</strong> <?php echo esc_html( COOKIE_DOMAIN ); ?></p>
         </div>

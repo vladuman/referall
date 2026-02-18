@@ -75,29 +75,35 @@ class ReferAll_CPT {
         ?>
         <div class="referall-meta-box">
             <p>
-                <label for="referall_ref_id"><strong><?php _e( 'Referral ID (Slug):', 'referall' ); ?></strong></label><br>
-                <code><?php echo esc_html( $post->post_name ); ?></code> (The post slug is used as the link parameter e.g. <code>?ref=<?php echo esc_html( $post->post_name ); ?></code>)
+                <label for="referall_ref_id"><strong><?php esc_html_e( 'Referral ID (Slug):', 'referall' ); ?></strong></label><br>
+                <code><?php echo esc_html( $post->post_name ); ?></code> (<?php
+                    /* translators: %s: post slug */
+                    printf( esc_html__( 'The post slug is used as the link parameter e.g. %s', 'referall' ), '<code>?ref=' . esc_html( $post->post_name ) . '</code>' );
+                ?>)
             </p>
             <p>
-                <label for="referall_contact_name"><?php _e( 'Contact Name', 'referall' ); ?></label><br>
+                <label for="referall_contact_name"><?php esc_html_e( 'Contact Name', 'referall' ); ?></label><br>
                 <input type="text" id="referall_contact_name" name="referall_contact_name" value="<?php echo esc_attr( $contact_name ); ?>" class="widefat">
             </p>
             <p>
-                <label for="referall_email"><?php _e( 'Email', 'referall' ); ?></label><br>
+                <label for="referall_email"><?php esc_html_e( 'Email', 'referall' ); ?></label><br>
                 <input type="email" id="referall_email" name="referall_email" value="<?php echo esc_attr( $email ); ?>" class="widefat">
             </p>
             <p>
-                <label for="referall_phone"><?php _e( 'Phone', 'referall' ); ?></label><br>
+                <label for="referall_phone"><?php esc_html_e( 'Phone', 'referall' ); ?></label><br>
                 <input type="text" id="referall_phone" name="referall_phone" value="<?php echo esc_attr( $phone ); ?>" class="widefat">
             </p>
             <p>
-                <label for="referall_logo"><?php _e( 'Logo URL', 'referall' ); ?></label><br>
+                <label for="referall_logo"><?php esc_html_e( 'Logo URL', 'referall' ); ?></label><br>
                 <input type="text" id="referall_logo" name="referall_logo" value="<?php echo esc_attr( $logo ); ?>" class="widefat">
-                <button type="button" class="button referall-upload-logo"><?php _e( 'Upload/Select Image', 'referall' ); ?></button>
+                <button type="button" class="button referall-upload-logo"><?php esc_html_e( 'Upload/Select Image', 'referall' ); ?></button>
             </p>
             <p>
-                <strong><?php _e( 'Statistics:', 'referall' ); ?></strong><br>
-                <?php printf( __( 'Total Visits: %d', 'referall' ), $visits ); ?>
+                <strong><?php esc_html_e( 'Statistics:', 'referall' ); ?></strong><br>
+                <?php
+                    /* translators: %d: visit count */
+                    printf( esc_html__( 'Total Visits: %d', 'referall' ), (int) $visits );
+                ?>
             </p>
         </div>
         <script>
@@ -126,7 +132,7 @@ class ReferAll_CPT {
     }
 
     public function save_meta_data( $post_id ) {
-        if ( ! isset( $_POST['referall_meta_nonce'] ) || ! wp_verify_nonce( $_POST['referall_meta_nonce'], 'referall_save_meta' ) ) {
+        if ( ! isset( $_POST['referall_meta_nonce'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['referall_meta_nonce'] ) ), 'referall_save_meta' ) ) {
             return;
         }
 
@@ -147,10 +153,11 @@ class ReferAll_CPT {
 
         foreach ( $fields as $input => $meta_key ) {
             if ( isset( $_POST[ $input ] ) ) {
+                $val = wp_unslash( $_POST[ $input ] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
                 if ( 'referall_logo' === $input ) {
-                    update_post_meta( $post_id, $meta_key, esc_url_raw( $_POST[ $input ] ) );
+                    update_post_meta( $post_id, $meta_key, esc_url_raw( $val ) );
                 } else {
-                    update_post_meta( $post_id, $meta_key, sanitize_text_field( $_POST[ $input ] ) );
+                    update_post_meta( $post_id, $meta_key, sanitize_text_field( $val ) );
                 }
             }
         }
@@ -165,7 +172,7 @@ class ReferAll_CPT {
     public function custom_column_content( $column, $post_id ) {
         switch ( $column ) {
             case 'visits':
-                echo get_post_meta( $post_id, '_referall_visits', true ) ?: 0;
+                echo esc_html( get_post_meta( $post_id, '_referall_visits', true ) ?: 0 );
                 break;
             case 'ref_link':
                 $post = get_post( $post_id );

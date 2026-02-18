@@ -34,6 +34,6 @@ class ReferAll_Text_Widget extends \Elementor\Widget_Text_Editor {
 
 		$this->add_render_attribute( 'editor', 'class', 'elementor-text-editor' );
 
-		echo '<div ' . $this->get_render_attribute_string( 'editor' ) . '>' . $content . '</div>';
+		echo '<div ' . $this->get_render_attribute_string( 'editor' ) . '>' . wp_kses_post( $content ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 }
