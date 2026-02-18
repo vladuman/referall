@@ -169,7 +169,8 @@ class ReferAll_CPT {
                 break;
             case 'ref_link':
                 $post = get_post( $post_id );
-                echo '<code>' . home_url( '/?ref=' . $post->post_name ) . '</code>';
+                $link = home_url( '/?ref=' . $post->post_name );
+                echo '<code>' . esc_html( esc_url( $link ) ) . '</code>';
                 break;
         }
     }
