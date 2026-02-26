@@ -37,7 +37,15 @@ class ReferAll_CF7 {
 
     public function replace_referral_tag( $replaced, $submitted, $html, $mail_tag ) {
         if ( 'referall_id' === $mail_tag->tag_name() ) {
-            return ReferAll_Tracker::get_current_referral_id();
+            $ref_id = ReferAll_Tracker::get_current_referral_id();
+            if ( empty( $ref_id ) ) {
+                return $replaced;
+            }
+            $associate = ReferAll_Tracker::get_associate_data( $ref_id );
+            if ( $associate ) {
+                return sprintf( '%s (%s)', $associate['name'], $ref_id );
+            }
+            return $ref_id;
         }
         return $replaced;
     }
