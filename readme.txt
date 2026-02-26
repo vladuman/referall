@@ -1,9 +1,9 @@
 === ReferAll ===
-Contributors: waynetechnologies
+Contributors: vladuman
 Tags: referral, affiliate, elementor, tracking, statistics
 Requires at least: 6.0
 Tested up to: 6.9
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -40,6 +40,11 @@ Yes, all features are compatible with the free version of Elementor.
 1. The Associate management screen where you can see visit counts.
 
 == Changelog ==
+
+= 1.1.0 =
+* Added Contact Form 7 integration for referral tracking.
+* Implemented "Late Escaping" and hardened security (nonces & permissions).
+* Added Associate logo previews and UI improvements.
 
 = 1.0.0 =
 * Initial release.

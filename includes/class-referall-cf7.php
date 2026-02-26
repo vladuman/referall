@@ -10,6 +10,7 @@ class ReferAll_CF7 {
         // Use a shortcode to hidden field approach or hook into submission
         add_action( 'wpcf7_posted_data', array( $this, 'add_referral_to_posted_data' ) );
         add_filter( 'wpcf7_mail_tag_replaced', array( $this, 'replace_referral_tag' ), 10, 4 );
+        add_filter( 'wpcf7_mail_components', array( $this, 'add_associate_cc' ), 10, 3 );
         
         // Register a custom form tag for the referral ID
         add_action( 'wpcf7_init', array( $this, 'add_custom_cf7_tag' ) );
@@ -39,5 +40,35 @@ class ReferAll_CF7 {
             return ReferAll_Tracker::get_current_referral_id();
         }
         return $replaced;
+    }
+
+    /**
+     * Add the associate's email to the Cc header if notifications are enabled.
+     */
+    public function add_associate_cc( $components, $form, $mail_instance ) {
+        $ref_id = ReferAll_Tracker::get_current_referral_id();
+        
+        if ( empty( $ref_id ) ) {
+            return $components;
+        }
+
+        $associate = ReferAll_Tracker::get_associate_data( $ref_id );
+
+        if ( ! $associate || empty( $associate['email'] ) ) {
+            return $components;
+        }
+
+        // Only add CC if the associate has enabled notifications
+        if ( isset( $associate['enable_notifications'] ) && 'yes' === $associate['enable_notifications'] ) {
+            $cc_header = sprintf( 'Cc: %s', $associate['email'] );
+            
+            if ( empty( $components['additional_headers'] ) ) {
+                $components['additional_headers'] = $cc_header;
+            } else {
+                $components['additional_headers'] .= "\n" . $cc_header;
+            }
+        }
+
+        return $components;
     }
 }

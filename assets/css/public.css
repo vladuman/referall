@@ -1,0 +1,12 @@
+.referall-debug-status {
+    border: 2px solid #e74c3c;
+    padding: 15px;
+    background: #fff;
+    z-index: 9999;
+    position: relative;
+    margin: 20px 0;
+}
+
+.referall-debug-status h3 {
+    margin-top: 0;
+}

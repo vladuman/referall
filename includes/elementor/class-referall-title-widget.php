@@ -38,8 +38,10 @@ class ReferAll_Title_Widget extends \Elementor\Widget_Heading {
 			$this->add_render_attribute( 'title', 'class', 'elementor-size-' . $settings['size'] );
 		}
 
-		$title_html = sprintf( '<%1$s %2$s>%3$s</%1$s>', \Elementor\Utils::validate_html_tag( $settings['header_size'] ), $this->get_render_attribute_string( 'title' ), $title );
+		$header_tag = \Elementor\Utils::validate_html_tag( $settings['header_size'] );
 
-		echo wp_kses_post( $title_html );
+		echo '<' . esc_html( $header_tag ) . ' ';
+		$this->print_render_attribute_string( 'title' );
+		echo '>' . wp_kses_post( $title ) . '</' . esc_html( $header_tag ) . '>';
 	}
 }

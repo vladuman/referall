@@ -10,13 +10,26 @@ class ReferAll_Tracker {
 
     public function __construct() {
         add_action( 'init', array( $this, 'track_referral' ), 1 );
+        add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_public_scripts' ) );
         add_shortcode( 'referall_name', array( $this, 'shortcode_referall_name' ) );
         add_shortcode( 'referall_id', array( $this, 'shortcode_referall_id' ) );
         add_shortcode( 'referall_status', array( $this, 'shortcode_debug_status' ) );
     }
 
     public function track_referral() {
-        if ( is_admin() ) {
+        /**
+         * SECURITY NOTE: Nonce verification is intentionally omitted here.
+         * This function handles public referral links (e.g., ?ref=associate-slug).
+         * Because these links are distributed externally (social media, emails), 
+         * we cannot generate or verify a user-specific WordPress nonce.
+         * 
+         * To compensate, we implement strict defensive measures:
+         * 1. Check is_admin() to prevent tracking in the dashboard.
+         * 2. Check wp_doing_ajax() and wp_doing_cron() to avoid wasted cycles.
+         * 3. Strict Regex validation on the 'ref' parameter to prevent injection.
+         * 4. Validation against the database using get_page_by_path().
+         */
+        if ( is_admin() || wp_doing_ajax() || wp_doing_cron() ) {
             return;
         }
 
@@ -84,6 +97,7 @@ class ReferAll_Tracker {
             'email'        => get_post_meta( $associate->ID, '_referall_email', true ),
             'phone'        => get_post_meta( $associate->ID, '_referall_phone', true ),
             'logo'         => get_post_meta( $associate->ID, '_referall_logo', true ),
+            'enable_notifications' => get_post_meta( $associate->ID, '_referall_enable_notifications', true ),
         );
     }
 
@@ -120,21 +134,33 @@ class ReferAll_Tracker {
 
         $ref_id       = self::get_current_referral_id();
         $associate    = $ref_id ? self::get_associate_data( $ref_id ) : null;
-        $last_counted = isset( $_COOKIE['referall_last_counted'] ) ? sanitize_text_field( wp_unslash( $_COOKIE['referall_last_counted'] ) ) : 'Never';
+        $last_counted = isset( $_COOKIE['referall_last_counted'] ) ? sanitize_text_field( wp_unslash( $_COOKIE['referall_last_counted'] ) ) : esc_html__( 'Never', 'referall' );
         
         ob_start();
         ?>
-        <div style="border: 2px solid #e74c3c; padding: 15px; background: #fff; z-index: 9999; position: relative; margin: 20px 0;">
-            <h3 style="margin-top: 0;">ReferAll Debug Status</h3>
-            <p><strong>Current Referral ID:</strong> <code><?php echo esc_html( $ref_id ? $ref_id : 'NONE' ); ?></code></p>
-            <p><strong>Associate Found:</strong> <?php echo $associate ? '✅ Yes' : '❌ No'; ?></p>
-            <p><strong>Last Counted (Cookie):</strong> <code><?php echo esc_html( $last_counted ); ?></code></p>
-            <p><strong>$_COOKIE['referall_id']:</strong> <code><?php echo isset( $_COOKIE['referall_id'] ) ? esc_html( sanitize_text_field( wp_unslash( $_COOKIE['referall_id'] ) ) ) : 'NOT SET'; ?></code></p>
+        <div class="referall-debug-status">
+            <h3><?php echo esc_html__( 'ReferAll Debug Status', 'referall' ); ?></h3>
+            <p><strong><?php echo esc_html__( 'Current Referral ID:', 'referall' ); ?></strong> <code><?php echo esc_html( $ref_id ? $ref_id : 'NONE' ); ?></code></p>
+            <p><strong><?php echo esc_html__( 'Associate Found:', 'referall' ); ?></strong> <?php echo esc_html( $associate ? __( '✅ Yes', 'referall' ) : __( '❌ No', 'referall' ) ); ?></p>
+            <p><strong><?php echo esc_html__( 'Last Counted (Cookie):', 'referall' ); ?></strong> <code><?php echo esc_html( $last_counted ); ?></code></p>
+            <p><strong><?php echo esc_html__( 'Cookie referall_id:', 'referall' ); ?></strong> <code><?php echo isset( $_COOKIE['referall_id'] ) ? esc_html( sanitize_text_field( wp_unslash( $_COOKIE['referall_id'] ) ) ) : esc_html__( 'NOT SET', 'referall' ); ?></code></p>
 
-            <p><strong>Cookie Path:</strong> <?php echo esc_html( COOKIEPATH ); ?></p>
-            <p><strong>Cookie Domain:</strong> <?php echo esc_html( COOKIE_DOMAIN ); ?></p>
+            <p><strong><?php echo esc_html__( 'Cookie Path:', 'referall' ); ?></strong> <?php echo esc_html( COOKIEPATH ); ?></p>
+            <p><strong><?php echo esc_html__( 'Cookie Domain:', 'referall' ); ?></strong> <?php echo esc_html( COOKIE_DOMAIN ); ?></p>
         </div>
         <?php
         return ob_get_clean();
+    }
+
+    /**
+     * Enqueue public assets.
+     */
+    public function enqueue_public_scripts() {
+        wp_enqueue_style(
+            'referall-public-css',
+            plugins_url( 'assets/css/public.css', dirname( __FILE__ ) ),
+            array(),
+            '1.0.0'
+        );
     }
 }

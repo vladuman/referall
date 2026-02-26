@@ -111,6 +111,13 @@ class ReferAll_Visibility {
         $ref_id = ReferAll_Tracker::get_current_referral_id();
         
         // 2. Fallback to $_GET for the very first page load
+        /**
+         * SECURITY NOTE: Nonce verification is intentionally omitted here.
+         * This handles immediate visibility on landing from a public referral link.
+         * Standard defensive measures are applied:
+         * 1. sanitize_text_field for initial cleanup.
+         * 2. get_page_by_path() to strictly validate against known associate slugs.
+         */
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         if ( empty( $ref_id ) && isset( $_GET['ref'] ) ) {
             $ref_id = sanitize_text_field( wp_unslash( $_GET['ref'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended

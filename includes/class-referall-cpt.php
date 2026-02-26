@@ -70,6 +70,7 @@ class ReferAll_CPT {
         $email = get_post_meta( $post->ID, '_referall_email', true );
         $phone = get_post_meta( $post->ID, '_referall_phone', true );
         $logo = get_post_meta( $post->ID, '_referall_logo', true );
+        $enable_notifications = get_post_meta( $post->ID, '_referall_enable_notifications', true );
         $visits = get_post_meta( $post->ID, '_referall_visits', true ) ?: 0;
 
         ?>
@@ -78,7 +79,7 @@ class ReferAll_CPT {
                 <label for="referall_ref_id"><strong><?php esc_html_e( 'Referral ID (Slug):', 'referall' ); ?></strong></label><br>
                 <code><?php echo esc_html( $post->post_name ); ?></code> (<?php
                     /* translators: %s: post slug */
-                    printf( esc_html__( 'The post slug is used as the link parameter e.g. %s', 'referall' ), '<code>?ref=' . esc_html( $post->post_name ) . '</code>' );
+                    echo wp_kses_post( sprintf( esc_html__( 'The post slug is used as the link parameter e.g. %s', 'referall' ), '<code>?ref=' . esc_html( $post->post_name ) . '</code>' ) );
                 ?>)
             </p>
             <p>
@@ -96,8 +97,21 @@ class ReferAll_CPT {
             <p>
                 <label for="referall_logo"><?php esc_html_e( 'Logo URL', 'referall' ); ?></label><br>
                 <input type="text" id="referall_logo" name="referall_logo" value="<?php echo esc_attr( $logo ); ?>" class="widefat">
-                <button type="button" class="button referall-upload-logo"><?php esc_html_e( 'Upload/Select Image', 'referall' ); ?></button>
+                <div class="referall-logo-preview-wrapper" style="margin-top: 10px;">
+                    <img id="referall_logo_preview" src="<?php echo esc_url( $logo ); ?>" style="max-width: 150px; height: auto; display: <?php echo $logo ? 'block' : 'none'; ?>; border: 1px solid #ccc; padding: 5px; background: #fff;">
+                </div>
+                <button type="button" class="button referall-upload-logo" style="margin-top: 10px;"><?php esc_html_e( 'Upload/Select Image', 'referall' ); ?></button>
             </p>
+            <?php if ( defined( 'WPCF7_VERSION' ) ) : ?>
+            <p>
+                <label for="referall_enable_notifications">
+                    <input type="checkbox" id="referall_enable_notifications" name="referall_enable_notifications" value="yes" <?php checked( $enable_notifications, 'yes' ); ?>>
+                    <?php esc_html_e( 'Enable CF7 Email Notifications', 'referall' ); ?>
+                </label>
+                <br>
+                <small><?php esc_html_e( 'If enabled, this associate will receive a copy (Cc) of every form submission when their referral ID is active.', 'referall' ); ?></small>
+            </p>
+            <?php endif; ?>
             <p>
                 <strong><?php esc_html_e( 'Statistics:', 'referall' ); ?></strong><br>
                 <?php
@@ -106,21 +120,6 @@ class ReferAll_CPT {
                 ?>
             </p>
         </div>
-        <script>
-            jQuery(document).ready(function($){
-                $('.referall-upload-logo').click(function(e) {
-                    e.preventDefault();
-                    var custom_uploader = wp.media({
-                        title: 'Select Logo',
-                        button: { text: 'Use this image' },
-                        multiple: false
-                    }).on('select', function() {
-                        var attachment = custom_uploader.state().get('selection').first().toJSON();
-                        $('#referall_logo').val(attachment.url);
-                    }).open();
-                });
-            });
-        </script>
         <?php
     }
 
@@ -128,6 +127,19 @@ class ReferAll_CPT {
         global $post_type;
         if ( 'referall_associate' === $post_type ) {
             wp_enqueue_media();
+            wp_enqueue_script(
+                'referall-admin-js',
+                plugins_url( 'assets/js/admin.js', dirname( __FILE__ ) ),
+                array( 'jquery' ),
+                '1.0.0',
+                true
+            );
+            wp_enqueue_style(
+                'referall-admin-css',
+                plugins_url( 'assets/css/admin.css', dirname( __FILE__ ) ),
+                array(),
+                '1.0.0'
+            );
         }
     }
 
@@ -136,11 +148,11 @@ class ReferAll_CPT {
             return;
         }
 
-        if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
+        if ( ! current_user_can( 'edit_post', $post_id ) ) {
             return;
         }
 
-        if ( ! current_user_can( 'edit_post', $post_id ) ) {
+        if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
             return;
         }
 
@@ -149,6 +161,7 @@ class ReferAll_CPT {
             'referall_email'        => '_referall_email',
             'referall_phone'       => '_referall_phone',
             'referall_logo'        => '_referall_logo',
+            'referall_enable_notifications' => '_referall_enable_notifications',
         );
 
         foreach ( $fields as $input => $meta_key ) {
@@ -159,18 +172,38 @@ class ReferAll_CPT {
                 } else {
                     update_post_meta( $post_id, $meta_key, sanitize_text_field( $val ) );
                 }
+            } else {
+                // Handle un-checked checkbox
+                if ( 'referall_enable_notifications' === $input ) {
+                    delete_post_meta( $post_id, $meta_key );
+                }
             }
         }
     }
 
     public function set_custom_columns( $columns ) {
-        $columns['visits'] = __( 'Visits', 'referall' );
-        $columns['ref_link'] = __( 'Referral Link', 'referall' );
-        return $columns;
+        $new_columns = array();
+        foreach ( $columns as $key => $value ) {
+            if ( 'title' === $key ) {
+                $new_columns['logo'] = __( 'Logo', 'referall' );
+            }
+            $new_columns[$key] = $value;
+        }
+        $new_columns['visits'] = __( 'Visits', 'referall' );
+        $new_columns['ref_link'] = __( 'Referral Link', 'referall' );
+        return $new_columns;
     }
 
     public function custom_column_content( $column, $post_id ) {
         switch ( $column ) {
+            case 'logo':
+                $logo = get_post_meta( $post_id, '_referall_logo', true );
+                if ( $logo ) {
+                    echo '<img src="' . esc_url( $logo ) . '" style="max-width: 50px; height: auto; border: 1px solid #ccc; padding: 2px;">';
+                } else {
+                    echo '<span style="color: #999; font-style: italic;">' . esc_html__( 'No Logo', 'referall' ) . '</span>';
+                }
+                break;
             case 'visits':
                 echo esc_html( get_post_meta( $post_id, '_referall_visits', true ) ?: 0 );
                 break;

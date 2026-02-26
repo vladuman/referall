@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ReferAll
  * Description: Affiliate referral tracking system with Elementor and CF7 integration.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Author: Wayne Technologies
  * Text Domain: referall
  * License: GPL2
@@ -53,7 +53,10 @@ class ReferAll {
     public function init_components() {
         new ReferAll_CPT();
         new ReferAll_Tracker();
-        new ReferAll_CF7();
+        
+        if ( defined( 'WPCF7_VERSION' ) ) {
+            new ReferAll_CF7();
+        }
     }
 
     public function init_elementor_features() {
